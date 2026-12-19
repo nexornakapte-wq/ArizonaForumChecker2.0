@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arizona Forum Checker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#eee;font-family:Arial}
+header{padding:22px;background:#151515;border-bottom:2px solid #c32626}
+h1{margin:0;color:#f04444;font-size:23px}
+header p{color:#888;font-size:12px}
+main{max-width:750px;margin:auto;padding:15px}
+.card{background:#151515;border:1px solid #292929;border-radius:12px;padding:16px;margin-bottom:15px}
+h2{font-size:16px;margin-top:0}
+.stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #292929}
+button{width:100%;padding:13px;border:0;border-radius:8px;background:#b92323;color:white;font-weight:bold;margin-top:9px}
+input,select{width:100%;padding:12px;background:#090909;border:1px solid #333;color:white;border-radius:7px;margin:7px 0}
+.item{padding:13px;background:#202020;border-radius:8px;margin:10px 0}
+small{display:block;color:#999;margin-top:7px}
+.red{color:#ff5555}
+.green{color:#55dc88}
+a{color:#ff7777}
+textarea{width:100%;height:180px;background:#090909;color:white;padding:12px;border:1px solid #333}
+</style>
+</head>
+<body>
+<header>
+<h1>ARIZONA FORUM CHECKER</h1>
+<p>Система мониторинга государственных организаций</p>
+</header>
+<main>
+<div class="card">
+<h2>Панель мониторинга</h2>
+<div class="stat"><span>Всего тем</span><b id="total">0</b></div>
+<div class="stat"><span>Просрочки</span><b id="expired" class="red">0</b></div>
+<div class="stat"><span>Последняя проверка</span><b id="last">Ожидание</b></div>
+<button onclick="check()">ОБНОВИТЬ ДАННЫЕ</button>
+</div>
+
+<div class="card">
+<h2>Найденные темы</h2>
+<div id="results">Загрузка...</div>
+</div>
+
+<div class="card">
+<h2>Отчёт ГЦЛ</h2>
+<textarea id="report" placeholder="Здесь появится отчёт"></textarea>
+<button onclick="generate()">СФОРМИРОВАТЬ ОТЧЁТ</button>
+<button onclick="copyReport()">КОПИРОВАТЬ</button>
+</div>
+</main>
+
+<script>
+let data=[];
+
+async function check(){
+document.getElementById('results').textContent='Проверка форума...';
+try{
+let response=await fetch('/api/status');
+let result=await response.json();
+if(!response.ok)throw Error(result.error||'Ошибка сервера');
+data=result.results||[];
+render();
+document.getElementById('last').textContent=
+result.lastCheck?new Date(result.lastCheck).toLocaleString('ru-RU'):'Нет данных';
+if(result.error)document.getElementById('results').textContent=result.error;
+}catch(e){
+document.getElementById('results').textContent='Ошибка: '+e.message;
+}
+}
+
+function render(){
+let html='';
+let expired=0;
+data.forEach(t=>{
+let date=t.date?new Date(t.date).toLocaleDateString('ru-RU'):'Неизвестно';
+html+=`<div class="item">
+<b>${esc(t.organization)}</b>
+<div>${esc(t.title)}</div>
+<small>Дата: ${date}</small>
+<small>${esc(t.status||'Дата требует проверки')}</small>
+<a href="${esc(t.link)}" target="_blank" rel="noopener">Открыть тему</a>
+</div>`;
+if(t.expired)expired++;
+});
+document.getElementById('results').innerHTML=html||'Темы не найдены';
+document.getElementById('total').textContent=data.length;
+document.getElementById('expired').textContent=expired;
+}
+
+function esc(s){
+return String(s||'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function generate(){
+let lines=['ОТЧЁТ О ПРОВЕРКЕ ФОРУМА',''];
+let bad=data.filter(t=>t.expired);
+if(!bad.length)lines.push('Подтверждённых просрочек нет');
+bad.forEach(t=>{
+lines.push(t.organization+' — '+t.title);
+lines.push(t.link);
+lines.push('');
+});
+document.getElementById('report').value=lines.join('\n');
+}
+
+async function copyReport(){
+try{
+await navigator.clipboard.writeText(document.getElementById('report').value);
+alert('Отчёт скопирован');
+}catch(e){alert('Не удалось скопировать');}
+}
+
+check();
+setInterval(check,60000);
+</script>
+</body>
+</html>
