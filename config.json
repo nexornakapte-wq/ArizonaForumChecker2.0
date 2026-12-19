@@ -1,0 +1,14 @@
+
+{
+  "forum": "https://forum.arizona-rp.com",
+  "section": "/forums/2060/",
+  "checkInterval": 1800000,
+  "organizations": [
+    "Правительство",
+    "ГЦЛ",
+    "СФФД",
+    "МЦЛС",
+    "МЦЛВ",
+    "Радиостанция ЛС"
+  ]
+}
